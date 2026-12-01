@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chasseur de Phishing — Jeu de Cybersécurité</title>
+  <style>
+    * { box-sizing: border-box; font-family: "Segoe UI", Tahoma, sans-serif; }
+    body {
+      margin: 0;
+      background: #0f172a;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .game-container {
+      width: 100%;
+      max-width: 800px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.4);
+    }
+    .hud {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      background: #0f172a;
+      padding: 14px 18px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      font-weight: 600;
+    }
+    .hud span { color: #38bdf8; }
+    .timer.danger { color: #f87171; animation: pulse 0.8s infinite; }
+    @keyframes pulse { 50% { opacity: 0.5; } }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .tab-btn {
+      background: #0f172a;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #38bdf8;
+      color: #082f49;
+      border-color: #38bdf8;
+    }
+
+    .mode-panel { display: none; }
+    .mode-panel.active { display: block; }
+
+    .message-card {
+      background: #0f172a;
+      border: 1px solid #475569;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    .meta {
+      font-size: 0.85rem;
+      color: #94a3b8;
+      margin-bottom: 10px;
+    }
+    .msg-text {
+      font-size: 1.05rem;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      color: #e2e8f0;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 13px 16px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.2s ease;
+    }
+    button:hover:not(:disabled) { transform: translateY(-2px); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-phish { background: #ef4444; color: #fff; }
+    .btn-safe { background: #22c55e; color: #052e16; }
+    .btn-next { background: #38bdf8; color: #082f49; width: 100%; margin-top: 14px; }
+
+    .feedback {
+      display: none;
+      background: #0f172a;
+      border-left: 4px solid #38bdf8;
+      border-radius: 10px;
+      padding: 18px;
+      margin-top: 12px;
+    }
+    .feedback.show { display: block; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .badge.ok { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+    .badge.fail { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+
+    .hints {
+      margin-top: 12px;
+      padding-left: 18px;
+      color: #cbd5e1;
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+    .custom-box {
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px dashed #475569;
+    }
+    textarea, input[type="text"], input[type="password"] {
+      width: 100%;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 10px;
+      padding: 11px 12px;
+      margin-top: 8px;
+      font-size: 0.98rem;
+    }
+    textarea { height: 75px; resize: vertical; }
+    .btn-custom { background: #a855f7; color: #fff; margin-top: 8px; padding: 10px 16px; font-size: 0.92rem; }
+
+    /* Password mode styles */
+    .pwd-row { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
+    .pwd-row input { margin-top: 0; flex: 1; }
+    .btn-toggle { background: #334155; color: #f8fafc; padding: 11px 14px; font-size: 0.9rem; }
+    .meter-wrap {
+      width: 100%;
+      height: 10px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 12px;
+      border: 1px solid #334155;
+    }
+    .meter-bar {
+      height: 100%;
+      width: 0%;
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+    .pwd-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .stat-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.92rem;
+    }
+
+    /* Social engineering chat styles */
+    .chat-box {
+      background: #0f172a;
+      border: 1px solid #475569;
+      border-radius: 12px;
+      padding: 16px;
+      max-height: 300px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .bubble {
+      max-width: 82%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      line-height: 1.55;
+      font-size: 0.96rem;
+    }
+    .bubble.attacker {
+      align-self: flex-start;
+      background: #334155;
+      color: #f8fafc;
+      border-bottom-left-radius: 3px;
+    }
+    .bubble.player {
+      align-self: flex-end;
+      background: #0284c7;
+      color: #fff;
+      border-bottom-right-radius: 3px;
+    }
+    .choices-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .choice-btn {
+      background: #0f172a;
+      color: #e2e8f0;
+      border: 1px solid #475569;
+      text-align: left;
+      padding: 12px 14px;
+      font-size: 0.94rem;
+      font-weight: 600;
+    }
+    .choice-btn:hover:not(:disabled) {
+      border-color: #38bdf8;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-container">
+    <div class="hud">
+      <div>Score : <span id="score">0</span></div>
+      <div>Série : <span id="streak">0</span></div>
+      <div>Temps (Phishing) : <span id="timer" class="timer">20</span>s</div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tab-phishing" onclick="switchTab('phishing')">📧 1. Phishing</button>
+      <button class="tab-btn" id="tab-password" onclick="switchTab('password')">🔐 2. Mots de passe</button>
+      <button class="tab-btn" id="tab-social" onclick="switchTab('social')">💬 3. Ingénierie sociale</button>
+    </div>
+
+    <!-- MODE 1: PHISHING -->
+    <section class="mode-panel active" id="panel-phishing">
+      <div class="message-card" id="gameCard">
+        <div class="meta">Niveau : <span id="round">1 / 6</span> — <span id="msgMeta">Canal du message : SMS</span></div>
+        <div class="msg-text" id="msgText">Chargement du niveau...</div>
+      </div>
+
+      <div class="actions" id="choiceButtons">
+        <button class="btn-phish" onclick="submitChoice(1)">🚨 Hameçonnage (Phishing)</button>
+        <button class="btn-safe" onclick="submitChoice(0)">✅ Message sûr (Safe)</button>
+      </div>
+
+      <div class="feedback" id="feedbackBox">
+        <div id="verdictBadge" class="badge"></div>
+        <div id="aiComparison"></div>
+        <ul class="hints" id="hintsList"></ul>
+        <button class="btn-next" id="nextBtn" onclick="nextRound()">Niveau suivant ➡️</button>
+      </div>
+
+      <div class="custom-box">
+        <strong>🧪 Défiez le modèle avec votre propre message :</strong>
+        <textarea id="customInput" placeholder="Écrivez ou collez un message ici pour voir comment l'IA l'analyse..."></textarea>
+        <button class="btn-custom" onclick="testCustomMessage()">Analyser le message personnalisé</button>
+        <div id="customResult" style="margin-top:10px; color:#e2e8f0; font-size:0.95rem;"></div>
+      </div>
+    </section>
+
+    <!-- MODE 2: MOTS DE PASSE -->
+    <section class="mode-panel" id="panel-password">
+      <div class="message-card">
+        <div class="meta" id="wordlistMeta">Simulateur de robustesse &amp; vérification rockyou.txt</div>
+        <div class="msg-text">Testez un mot de passe en direct : nous vérifions sa présence dans <strong>rockyou.txt</strong> et estimons le temps de craquage par force brute.</div>
+
+        <div class="pwd-row">
+          <input type="password" id="pwdInput" placeholder="Entrez un mot de passe à tester..." oninput="evaluatePassword()" />
+          <button type="button" class="btn-toggle" onclick="togglePwdVisibility()">👁️ Afficher</button>
+        </div>
+
+        <div class="meter-wrap">
+          <div class="meter-bar" id="pwdBar"></div>
+        </div>
+        <div id="pwdLabel" style="margin-top:8px; font-weight:700; color:#94a3b8;">En attente d'un mot de passe...</div>
+
+        <div class="pwd-stats">
+          <div class="stat-box">Temps estimé (10 milliards essais/s) : <strong id="crackTime">-</strong></div>
+          <div class="stat-box">Présence dans rockyou.txt : <strong id="wordlistStatus">-</strong></div>
+          <div class="stat-box">Critères respectés : <strong id="pwdCriteria">-</strong></div>
+          <div class="stat-box">Taille de la wordlist chargée : <strong id="wordlistSize">-</strong></div>
+        </div>
+
+        <ul class="hints" id="pwdAdvice"></ul>
+        <button type="button" class="btn-next" onclick="claimPasswordScore()">Valider ce mot de passe et gagner des points 🎯</button>
+        <div id="pwdClaimMsg" style="margin-top:10px; font-weight:600; color:#4ade80;"></div>
+      </div>
+    </section>
+
+    <!-- MODE 3: INGÉNIERIE SOCIALE -->
+    <section class="mode-panel" id="panel-social">
+      <div class="message-card">
+        <div class="meta" id="socialMeta">Scénario 1 / 2 : Faux support technique</div>
+        <div class="chat-box" id="chatBox"></div>
+        <div class="choices-col" id="socialChoices"></div>
+        <div class="feedback" id="socialFeedback"></div>
+        <button type="button" class="btn-next" id="socialNextBtn" style="display:none;" onclick="nextSocialScenario()">Scénario suivant ➡️</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const API_BASE = "http://127.0.0.1:8000";
+    const API_URL = `${API_BASE}/analyze`;
+    const PWD_API_URL = `${API_BASE}/check-password`;
+
+    let score = 0;
+    let streak = 0;
+    let activeTab = "phishing";
+
+    function addScore(pts) {
+      score += pts;
+      streak++;
+      document.getElementById("score").textContent = score;
+      document.getElementById("streak").textContent = streak;
+    }
+
+    function resetStreak() {
+      streak = 0;
+      document.getElementById("streak").textContent = streak;
+    }
+
+    function switchTab(tabName) {
+      activeTab = tabName;
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".mode-panel").forEach(p => p.classList.remove("active"));
+      document.getElementById("tab-" + tabName).classList.add("active");
+      document.getElementById("panel-" + tabName).classList.add("active");
+
+      if (tabName === "phishing" && !roundAnswered) {
+        startTimer();
+      } else {
+        clearInterval(timerInterval);
+      }
+    }
+
+    /* ================= 1. PHISHING ================= */
+    const levels = [
+      {
+        channel: "SMS / Notification financière",
+        text: "Alerte urgente : votre compte BaridiMob a été temporairement bloqué suite à une connexion suspecte. Confirmez votre identité et saisissez votre code OTP ici : http://baridimob-securite.xyz",
+        actualLabel: 1
+      },
+      {
+        channel: "E-mail professionnel",
+        text: "Bonjour, votre facture d'eau et d'électricité du trimestre est disponible sur votre espace client officiel. Aucun paiement n'est demandé par e-mail.",
+        actualLabel: 0
+      },
+      {
+        channel: "SMS de livraison",
+        text: "Yalidine Express : Votre colis est bloqué en raison de frais de livraison impayés (300 DZD). Réglez immédiatement ici : http://yalidine-suivi-dz.info",
+        actualLabel: 1
+      },
+      {
+        channel: "Message d'étude / projet",
+        text: "Salam, est-ce que tu es disponible demain à 14h pour réviser le module ensemble et vérifier le rapport avant la remise ?",
+        actualLabel: 0
+      },
+      {
+        channel: "Message prix / récompense",
+        text: "Congratulations! You have been selected for a $1,000 gift card. Claim your reward within 15 minutes before it expires: http://win-prize-now.click",
+        actualLabel: 1
+      },
+      {
+        channel: "Notification technique normale",
+        text: "Reminder: Your scheduled code repository backup completed successfully with 0 errors.",
+        actualLabel: 0
+      }
+    ];
+
+    let currentIndex = 0;
+    let timeLeft = 20;
+    let timerInterval = null;
+    let roundAnswered = false;
+
+    function extractHints(text, isPhishing) {
+      const hints = [];
+      const lower = text.toLowerCase();
+
+      if (/https?:\/\/\S+/.test(lower)) {
+        const weirdDomain = /\.(xyz|info|click|top|tk|ml|ga|cf|gq)(\/|\s|$)/.test(lower) || /http:\/\//.test(lower);
+        hints.push(
+          weirdDomain
+            ? "Lien suspect : contient un protocole non chiffré (http) ou une extension de domaine fréquente dans les pages de phishing."
+            : "Contient un lien externe : vérifiez toujours le domaine officiel avant de cliquer."
+        );
+      }
+
+      if (/(عاجل|فوراً|تجميد|موقوف|مؤقتاً|urgent|immediately|suspended|expire|15 minutes|confirmez|réglez|bloqué)/.test(lower)) {
+        hints.push("Sentiment d'urgence ou de menace : pousse à agir vite sans vérifier.");
+      }
+
+      if (/(otp|رمز التحقق|كلمة السر|password|pin|cvv|carte|بطاقة|code)/.test(lower)) {
+        hints.push("Demande de données sensibles : les organismes légitimes ne demandent pas de code OTP ou de mot de passe par lien ou message.");
+      }
+
+      if (hints.length === 0) {
+        hints.push(
+          isPhishing
+            ? "Le modèle d'apprentissage automatique a détecté des schémas linguistiques proches du phishing même sans mots-clés évidents."
+            : "Aucun signe d'urgence ou de lien trompeur, et le contexte semble normal."
+        );
+      }
+
+      return hints;
+    }
+
+    function startTimer() {
+      clearInterval(timerInterval);
+      if (activeTab !== "phishing" || roundAnswered) return;
+      timeLeft = 20;
+      const timerEl = document.getElementById("timer");
+      timerEl.textContent = timeLeft;
+      timerEl.classList.remove("danger");
+
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        timerEl.textContent = timeLeft;
+        if (timeLeft <= 5) timerEl.classList.add("danger");
+
+        if (timeLeft <= 0) {
+          clearInterval(timerInterval);
+          submitChoice(null);
+        }
+      }, 1000);
+    }
+
+    function loadLevel() {
+      roundAnswered = false;
+      const item = levels[currentIndex];
+      document.getElementById("round").textContent = `${currentIndex + 1} / ${levels.length}`;
+      document.getElementById("msgMeta").textContent = `Canal du message : ${item.channel}`;
+      document.getElementById("msgText").textContent = item.text;
+      document.getElementById("feedbackBox").classList.remove("show");
+      document.getElementById("nextBtn").textContent =
+        currentIndex === levels.length - 1 ? "Terminer la partie et voir le score 🏆" : "Niveau suivant ➡️";
+
+      document.querySelectorAll("#choiceButtons button").forEach(btn => (btn.disabled = false));
+      startTimer();
+    }
+
+    async function callMLApi(message) {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message })
+      });
+      if (!res.ok) throw new Error("API error");
+      return await res.json();
+    }
+
+    async function submitChoice(userChoice) {
+      if (roundAnswered) return;
+      roundAnswered = true;
+      clearInterval(timerInterval);
+      document.querySelectorAll("#choiceButtons button").forEach(btn => (btn.disabled = true));
+
+      const item = levels[currentIndex];
+      const playerCorrect = userChoice === item.actualLabel;
+
+      let aiData = null;
+      try {
+        aiData = await callMLApi(item.text);
+      } catch (e) {
+        aiData = null;
+      }
+
+      if (playerCorrect) {
+        const speedBonus = Math.max(0, timeLeft);
+        addScore(100 + speedBonus * 3);
+      } else {
+        resetStreak();
+      }
+
+      const badge = document.getElementById("verdictBadge");
+      if (userChoice === null) {
+        badge.className = "badge fail";
+        badge.textContent = "⏰ Temps écoulé !";
+      } else if (playerCorrect) {
+        badge.className = "badge ok";
+        badge.textContent = "🎯 Bonne réponse ! Bien joué";
+      } else {
+        badge.className = "badge fail";
+        badge.textContent = "❌ Mauvaise réponse";
+      }
+
+      const trueLabelText = item.actualLabel === 1 ? "Hameçonnage (Phishing)" : "Sûr (Safe)";
+      let aiText = "Impossible de joindre l'API (vérifiez qu'uvicorn tourne sur le port 8000).";
+      if (aiData && !aiData.error) {
+        const aiLabelFr = aiData.is_phishing ? "Hameçonnage 🚨" : "Sûr ✅";
+        aiText = `Notre modèle ML : <strong>${aiLabelFr}</strong> avec un niveau de confiance de <strong>${aiData.confidence}%</strong>.`;
+      }
+
+      document.getElementById("aiComparison").innerHTML = `
+        <p style="margin:6px 0;">Catégorie réelle du message : <strong>${trueLabelText}</strong></p>
+        <p style="margin:6px 0;">${aiText}</p>
+      `;
+
+      const hints = extractHints(item.text, item.actualLabel === 1);
+      document.getElementById("hintsList").innerHTML = hints.map(h => `<li>${h}</li>`).join("");
+      document.getElementById("feedbackBox").classList.add("show");
+    }
+
+    function nextRound() {
+      if (currentIndex < levels.length - 1) {
+        currentIndex++;
+        loadLevel();
+      } else {
+        clearInterval(timerInterval);
+        document.getElementById("choiceButtons").style.display = "none";
+        document.getElementById("feedbackBox").classList.remove("show");
+        document.getElementById("msgMeta").textContent = "Résumé de la partie";
+        document.getElementById("msgText").innerHTML = `
+          🏆 Vous avez terminé tous les niveaux Phishing !<br/>
+          Score actuel : <strong>${score}</strong> points.<br/>
+          Essayez les onglets <strong>Mots de passe</strong> ou <strong>Ingénierie sociale</strong> ci-dessus.
+        `;
+      }
+    }
+
+    async function testCustomMessage() {
+      const msg = document.getElementById("customInput").value.trim();
+      const out = document.getElementById("customResult");
+      if (!msg) {
+        out.textContent = "Veuillez d'abord saisir un message.";
+        return;
+      }
+      out.textContent = "Analyse en cours...";
+      try {
+        const data = await callMLApi(msg);
+        if (data.error) {
+          out.textContent = data.error;
+          return;
+        }
+        const labelFr = data.is_phishing ? "Hameçonnage 🚨" : "Sûr ✅";
+        const hints = extractHints(msg, data.is_phishing);
+        out.innerHTML = `
+          <div>Résultat : <strong>${labelFr}</strong> — Confiance : <strong>${data.confidence}%</strong></div>
+          <ul class="hints">${hints.map(h => `<li>${h}</li>`).join("")}</ul>
+        `;
+      } catch (e) {
+        out.textContent = "Impossible de joindre l'API sur le port 8000.";
+      }
+    }
+
+    /* ================= 2. MOTS DE PASSE (rockyou.txt) ================= */
+    const fallbackCommonPasswords = [
+      "123456", "password", "12345678", "qwerty", "123456789", "12345", "1234",
+      "111111", "1234567", "dragon", "123123", "baseball", "abc123", "football",
+      "monkey", "letmein", "shadow", "master", "666666", "qwertyuiop", "123321",
+      "mustang", "1234567890", "michael", "654321", "superman", "1qaz2wsx",
+      "7777777", "121212", "000000", "qazwsx", "123qwe", "killer", "trustno1",
+      "jordan", "jennifer", "zxcvbnm", "asdfgh", "hunter", "buster", "soccer",
+      "harley", "batman", "andrew", "tigger", "sunshine", "iloveyou", "2000",
+      "charlie", "robert", "thomas", "hockey", "ranger", "daniel", "hannah",
+      "maggie", "112233", "azerty", "motdepasse", "admin", "welcome", "root", "pass123"
+    ];
+
+    let lastPwdScore = 0;//هو متغير يحفظ آخر نسبة قوة (pct من 0 إلى 100) تم حسابها لكلمة المرور الحالية في واجهة اللعبة.
+    let pwdCheckSeq = 0; // Incremental sequence to avoid race conditions with async API calls////هو عدّاد تسلسلي (sequence counter) يبدأ من 0، وكلما استُدعيت دالة evaluatePassword() (أي مع كل حرف يُكتب أو يُمسح في حقل كلمة المرور)، تزيد قيمته بمقدار 1 عبر ++pwdCheckSeq
+/*
+لأن طلب الشبكة إلى /check-password يستغرق جزءاً من الثانية ولا يعود فوراً؛ فإذا كتب اللاعب بسرعة مثلاً:
+
+يكتب a → يبدأ الطلب رقم 1 (seq = 1)، ويُحفظ const seq = 1 داخل هذه الاستدعاءة.
+
+يكتب ab بعد 50 ميلي ثانية → يبدأ الطلب رقم 2 (seq = 2)، وتصبح pwdCheckSeq تساوي 2.
+
+فجأة يصل ردّ الطلب رقم 1 متأخراً؛ هنا نتحقق: هل seq الخاص بهذا الرد (1) يساوي أحدث قيمة وصلت لها pwdCheckSeq (2)؟ لا (1 !== 2)، فيتوقف فوراً عبر return; ولا يكتب نتيجة a فوق نتيجة ab.
+*/
+    function togglePwdVisibility() {
+      const inp = document.getElementById("pwdInput");
+      inp.type = inp.type === "password" ? "text" : "password";
+    }////mask pasword ...
+
+    function formatDuration(seconds) {
+      if (seconds < 1) return "Moins d'une seconde";
+      if (seconds < 60) return `${Math.round(seconds)} secondes`;
+      if (seconds < 3600) return `${Math.round(seconds / 60)} minutes`;
+      if (seconds < 86400) return `${Math.round(seconds / 3600)} heures`;
+      if (seconds < 31536000) return `${Math.round(seconds / 86400)} jours`;
+      const years = seconds / 31536000;
+      if (years < 1e6) return `${Math.round(years).toLocaleString("fr-FR")} ans`;
+      return "Plusieurs millions d'années";
+    }
+
+    async function checkRockyouApi(pwd) {
+      const res = await fetch(PWD_API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: pwd })
+      });
+      if (!res.ok) throw new Error("Wordlist API error");
+      return await res.json();
+    }
+
+    function renderPasswordEvaluation(pwd, apiResult) {
+      const bar = document.getElementById("pwdBar");
+      const label = document.getElementById("pwdLabel");
+      const crackEl = document.getElementById("crackTime");
+      const statusEl = document.getElementById("wordlistStatus");
+      const critEl = document.getElementById("pwdCriteria");
+      const sizeEl = document.getElementById("wordlistSize");
+      const adviceEl = document.getElementById("pwdAdvice");
+
+      let inRockyou = false;
+      let wordlistLoaded = false;
+
+      if (apiResult && !apiResult.error) {
+        wordlistLoaded = Boolean(apiResult.wordlist_loaded);
+        inRockyou = Boolean(apiResult.in_wordlist);
+        sizeEl.textContent = wordlistLoaded
+          ? Number(apiResult.wordlist_size || 0).toLocaleString("fr-FR") + " entrées"
+          : "rockyou.txt introuvable sur le serveur";
+      } else {
+        inRockyou = fallbackCommonPasswords.includes(pwd.toLowerCase());
+        sizeEl.textContent = "Hors ligne (liste locale)";
+      }
+
+      if (inRockyou) {
+        statusEl.innerHTML = `<span style="color:#f87171;">Trouvé dans rockyou.txt ⚠️</span>`;
+      } else if (wordlistLoaded) {
+        statusEl.innerHTML = `<span style="color:#4ade80;">Absent de rockyou.txt ✅</span>`;
+      } else {
+        statusEl.textContent = fallbackCommonPasswords.includes(pwd.toLowerCase())
+          ? "Liste locale (faible) ⚠️"
+          : "Non vérifié via rockyou.txt";
+      }
+
+      let charset = 0;
+      if (/[a-z]/.test(pwd)) charset += 26;
+      if (/[A-Z]/.test(pwd)) charset += 26;
+      if (/[0-9]/.test(pwd)) charset += 10;
+      if (/[^A-Za-z0-9]/.test(pwd)) charset += 32;
+/*
+إذا كانت كلمة المرور بطول L (pwd.length) ويمكن أن يتكون كل خانة منها من C احتمالاً (charset)، فإن إجمالي كلمات المرور الممكنة يساوي C مرفوعاً للأس L (أي C مضروباً في نفسه L مرة).
+
+مثال 1: كلمة من 4 أحرف صغيرة فقط (charset = 26, length = 4):
+
+الاحتمالات تساوي 26 مرفوعة للأس 4 = 456,976 محاولة كحد أقصى.
+
+مثال 2: كلمة من 8 أحرف تجمع حروفاً صغيرة وكبيرة وأرقاما (charset = 26 + 26 + 10 = 62, length = 8):
+
+الاحتمالات تساوي 62 مرفوعة للأس 8 = أكثر من 218 تريليون محاولة.
+
+أما Math.max(charset, 1) فتضمن أن يكون الأساس على الأقل 1 إذا كانت charset تساوي 0، حتى لا يظهر سلوك غير متوقع أثناء الحساب.
+
+2. لماذا قسمنا على 1e10 ولماذا 0.01 ثانية مع rockyou.txt؟
+سرعة التخمين (1e10): 1e10 تعني 10,000,000,000 (عشرة مليارات محاولة في الثانية)، وهي قيمة افتراضية تقرّب قدرة عتاد قوي أو هجوم موزّع على اختبار التوافيق. بقسمة إجمالي الاحتمالات على 1e10 نحصل على تقدير تقريبي لعدد الثواني اللازمة لتجربة كل الاحتمالات.
+
+حالة rockyou.txt (0.01 ثانية): إذا كانت كلمة المرور موجودة في rockyou.txt، فالمهاجم يبدأ عادةً بقوائم الكلمات الشائعة والمسرّبة أولاً قبل اللجوء إلى القوة الغاشمة الكاملة؛ لذلك نضع تقديراً سريعاً جداً (0.01 ثانية) لتنبيه اللاعب أن الكلمة مكشوفة عملياً حتى لو كانت طويلة أو تحتوي رموزاً.
+*/
+      const combinations = Math.pow(Math.max(charset, 1), pwd.length);
+      const secondsToCrack = inRockyou ? 0.01 : combinations / 1e10;
+      crackEl.textContent = formatDuration(secondsToCrack);
+/*
+المعايير الستة التي يختبرها الكود في دالة renderPasswordEvaluation هي شروط أمان بسيطة لقياس مدى تنوع وطول كلمة المرور وتجنب الكلمات المسرّبة، وهي مرتّبة في مصفوفة checks كالتالي:
+
+الطول الكافي (pwd.length >= 12): أن يكون طول كلمة المرور 12 حرفاً أو أكثر؛ الطول يرفع عدد الاحتمالات بشكل كبير أكثر من مجرد إضافة رمز واحد.
+
+حرف كبير واحد على الأقل (/[A-Z]/.test(pwd)): وجود حرف لاتيني كبير (A إلى Z).
+
+حرف صغير واحد على الأقل (/[a-z]/.test(pwd)): وجود حرف لاتيني صغير (a إلى z).
+
+رقم واحد على الأقل (/[0-9]/.test(pwd)): وجود رقم من 0 إلى 9.
+
+رمز خاص واحد على الأقل (/[^A-Za-z0-9]/.test(pwd)): وجود أي محرف غير الحروف والأرقام مثل @ أو # أو ! أو $ أو مسافة.
+
+عدم وجودها في قائمة التسريبات (!inRockyou): ألا تكون الكلمة موجودة في rockyou.txt (أو في fallbackCommonPasswords عند العمل دون اتصال).
+*/
+      const checks = [
+        pwd.length >= 12,
+        /[A-Z]/.test(pwd),
+        /[a-z]/.test(pwd),
+        /[0-9]/.test(pwd),
+        /[^A-Za-z0-9]/.test(pwd),
+        !inRockyou
+      ];
+      const passed = checks.filter(Boolean).length;
+      critEl.textContent = `${passed} / 6`;
+
+      const pct = inRockyou ? Math.min(20, Math.round((passed / 6) * 40)) : Math.min(100, Math.round((passed / 6) * 100));
+      bar.style.width = pct + "%";
+      lastPwdScore = pct;
+/*
+passed = 6 (كل المعايير محققة وبعيدة عن rockyou.txt): (6 / 6) * 100 = 100 → 100% (بفضل Math.min(100, ...) لا تتجاوز 100).
+
+passed = 5: (5 / 6) * 100 ≈ 83.33 → 83% (ضمن نطاق 80 فأعلى أي Robuste).
+
+passed = 3: (3 / 6) * 100 = 50 → 50% (ضمن نطاق 50 إلى 79 أي Moyen).
+
+passed = 2: (2 / 6) * 100 ≈ 33.33 → 33% (أقل من 40 أي Faible).
+*/
+      if (inRockyou || pct < 40) {
+        bar.style.background = "#ef4444";
+        label.textContent = inRockyou ? "Critique — Présent dans rockyou.txt 🚨" : "Faible ⚠️";
+      } else if (pct < 80) {
+        bar.style.background = "#f59e0b";
+        label.textContent = "Moyen ⚡";
+      } else {
+        bar.style.background = "#22c55e";
+        label.textContent = "Robuste 🛡️";
+      }
+
+      const tips = [];
+      if (inRockyou) tips.push("Ce mot de passe figure dans rockyou.txt : un attaquant le testera immédiatement par dictionnaire.");
+      if (pwd.length < 12) tips.push("Utilisez au moins 12 caractères (ou une phrase de passe longue).");
+      if (!/[A-Z]/.test(pwd) || !/[a-z]/.test(pwd)) tips.push("Mélangez majuscules et minuscules.");
+      if (!/[0-9]/.test(pwd) || !/[^A-Za-z0-9]/.test(pwd)) tips.push("Ajoutez des chiffres et des caractères spéciaux.");
+      if (tips.length === 0) tips.push("Excellent ! Évitez tout de même de réutiliser ce mot de passe sur plusieurs comptes.");
+
+      adviceEl.innerHTML = tips.map(t => `<li>${t}</li>`).join("");
+    }
+
+    async function evaluatePassword() {
+      const pwd = document.getElementById("pwdInput").value;
+      const seq = ++pwdCheckSeq;
+
+      if (!pwd) {
+        document.getElementById("pwdBar").style.width = "0%";
+        document.getElementById("pwdLabel").textContent = "En attente d'un mot de passe...";
+        document.getElementById("crackTime").textContent = "-";
+        document.getElementById("wordlistStatus").textContent = "-";
+        document.getElementById("pwdCriteria").textContent = "-";
+        document.getElementById("pwdAdvice").innerHTML = "";
+        lastPwdScore = 0;
+        return;
+      }
+
+      document.getElementById("wordlistStatus").textContent = "Vérification...";
+      try {
+        const apiRes = await checkRockyouApi(pwd);
+        if (seq !== pwdCheckSeq) return;
+        renderPasswordEvaluation(pwd, apiRes);
+      } catch (e) {
+        if (seq !== pwdCheckSeq) return;
+        renderPasswordEvaluation(pwd, null);
+      }
+    }
+
+    function claimPasswordScore() {
+      const msgEl = document.getElementById("pwdClaimMsg");
+      if (lastPwdScore >= 80) {
+        addScore(120);
+        msgEl.style.color = "#4ade80";
+        msgEl.textContent = "🎯 Mot de passe robuste validé ! +120 points.";
+      } else if (lastPwdScore >= 50) {
+        addScore(50);
+        msgEl.style.color = "#facc15";
+        msgEl.textContent = "⚡ Mot de passe acceptable (+50 points), mais vous pouvez le rendre encore plus fort.";
+      } else {
+        resetStreak();
+        msgEl.style.color = "#f87171";
+        msgEl.textContent = "⚠️ Trop faible pour gagner des points. Essayez d'atteindre au moins 80% de robustesse.";
+      }
+    }
+
+    /* ================= 3. INGÉNIERIE SOCIALE ================= */
+    const socialScenarios = [
+      {
+        title: "Scénario 1 / 2 : Faux support technique",
+        steps: [
+          {
+            attacker: "Bonjour, je suis Marc du support IT. Votre compte universitaire va être désactivé dans 10 minutes à cause d'un virus détecté sur votre session.",
+            choices: [
+              {
+                text: "Je vous donne mon mot de passe tout de suite pour régler le problème.",
+                safe: false,
+                reply: "Parfait, envoyez-le ici et cliquez sur ce lien : http://it-reset-login.xyz",
+                explanation: "Piège classique : le support légitime ne demande jamais votre mot de passe par chat ni n'impose une urgence artificielle."
+              },
+              {
+                text: "Je ne partage pas mon mot de passe ; je vais vérifier directement via le portail officiel.",
+                safe: true,
+                reply: "Euh... le portail officiel est en panne, faites vite sinon vous perdez l'accès !",
+                explanation: "Très bonne réaction : passer par un canal officiel vérifié coupe court à l'usurpation d'identité."
+              }
+            ]
+          },
+          {
+            attacker: "Dernière chance : donnez-moi juste le code à 6 chiffres (2FA) que vous venez de recevoir par SMS.",
+            choices: [
+              {
+                text: "Voici le code SMS, dépêchez-vous de débloquer mon compte.",
+                safe: false,
+                reply: "Merci, votre compte est maintenant entre mes mains...",
+                explanation: "Le code 2FA/OTP protège votre compte : le partager permet à l'attaquant de se connecter à votre place."
+              },
+              {
+                text: "Jamais. Je signale cette tentative à l'équipe sécurité.",
+                safe: true,
+                reply: "(L'attaquant se déconnecte immédiatement.)",
+                explanation: "Parfait ! Signaler l'incident aide aussi à protéger les autres utilisateurs."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        title: "Scénario 2 / 2 : Fausse urgence d'un collègue / camarade",
+        steps: [
+          {
+            attacker: "Salut ! Mon téléphone est cassé et je n'ai plus accès à mon compte. Tu peux payer ces 1 500 DZD sur ce lien et je te rembourse ce soir ?",
+            choices: [
+              {
+                text: "Pas de souci, j'entre ma carte bancaire sur ton lien.",
+                safe: false,
+                reply: "Super, n'oublie pas de valider le paiement sur ta banque.",
+                explanation: "Les comptes piratés de proches servent souvent à demander de l'argent ou des données de carte."
+              },
+              {
+                text: "Je vais t'appeler ou te demander en personne avant de faire quoi que ce soit.",
+                safe: true,
+                reply: "Non n'appelle pas, le réseau passe mal, fais juste vite !",
+                explanation: "Vérifier hors canal (appel ou contact direct) est l'un des réflexes les plus efficaces contre l'usurpation."
+              }
+            ]
+          }
+        ]
+      }
+    ];
+
+    let socialScenIdx = 0;//numero de senario en cours (0 ou 1)
+    let socialStepIdx = 0;//numero de l'étape en cours dans le scénario (0 ou 1)
+    let socialFinished = false;//indique si le joueur a déjà choisi une réponse pour l'étape actuelle
+
+    function renderSocialStep() {
+      socialFinished = false;//réinitialise le flag pour la nouvelle étape
+      const scen = socialScenarios[socialScenIdx];//récupère le scénario actuel
+      const step = scen.steps[socialStepIdx];//récupère l'étape actuelle du scénario
+      document.getElementById("socialMeta").textContent = scen.title;//met à jour le titre du scénario
+      document.getElementById("socialFeedback").classList.remove("show");//masque le feedback de l'étape précédente
+      document.getElementById("socialNextBtn").style.display = "none";//masque le bouton "suivant" jusqu'à ce que le joueur fasse un choix
+
+      const chatBox = document.getElementById("chatBox");
+      if (socialStepIdx === 0) chatBox.innerHTML = "";
+
+      const b = document.createElement("div");
+      b.className = "bubble attacker";
+      b.textContent = step.attacker;
+      chatBox.appendChild(b);
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      const choicesDiv = document.getElementById("socialChoices");
+      choicesDiv.innerHTML = "";
+      step.choices.forEach(c => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "choice-btn";
+        btn.textContent = c.text;
+        btn.onclick = () => handleSocialChoice(c);
+        choicesDiv.appendChild(btn);
+      });
+    }
+
+    function handleSocialChoice(choice) {
+      if (socialFinished) return;
+      socialFinished = true;
+      document.querySelectorAll("#socialChoices button").forEach(b => (b.disabled = true));//حتى لا يغيّر اللاعب رأيه أو يجمع نقاطاً مرتين من نفس الخطوة.
+
+      const chatBox = document.getElementById("chatBox");
+      const pBubble = document.createElement("div");
+      pBubble.className = "bubble player";//ينشئ فقاعة للاعب
+      pBubble.textContent = choice.text;//يضيف نصّ اختيار اللاعب إلى الفقاعة
+      chatBox.appendChild(pBubble);
+
+      const aBubble = document.createElement("div");
+      aBubble.className = "bubble attacker";//ينشئ فقاعة للردّ من "المهاجم"
+      aBubble.textContent = choice.reply;//يضيف الردّ من المهاجم بعد اختيار اللاعب
+      chatBox.appendChild(aBubble);
+      chatBox.scrollTop = chatBox.scrollHeight;//ينقل شريط التمرير إلى أسفل صندوق الدردشة لعرض أحدث الرسائل
+
+      const fb = document.getElementById("socialFeedback");
+      if (choice.safe) {
+        addScore(110);
+        fb.innerHTML = `<span class="badge ok">🛡️ Réflexe sécurisé (+110 pts)</span><p style="margin:6px 0 0;">${choice.explanation}</p>`;
+      } else {
+        resetStreak();
+        fb.innerHTML = `<span class="badge fail">⚠️ Piège d'ingénierie sociale</span><p style="margin:6px 0 0;">${choice.explanation}</p>`;
+      }
+      fb.classList.add("show");
+
+      const nextBtn = document.getElementById("socialNextBtn");
+      nextBtn.style.display = "block";
+      const scen = socialScenarios[socialScenIdx];
+      if (socialStepIdx < scen.steps.length - 1) {
+        nextBtn.textContent = "Suite de la conversation ➡️";
+      } else if (socialScenIdx < socialScenarios.length - 1) {
+        nextBtn.textContent = "Scénario suivant ➡️";
+      } else {
+        nextBtn.textContent = "Recommencer les scénarios 🔄";
+      }
+    }
+
+    function nextSocialScenario() {
+      const scen = socialScenarios[socialScenIdx];
+      if (socialStepIdx < scen.steps.length - 1) {
+        socialStepIdx++;
+        renderSocialStep();
+      } else if (socialScenIdx < socialScenarios.length - 1) {
+        socialScenIdx++;
+        socialStepIdx = 0;
+        renderSocialStep();
+      } else {
+        socialScenIdx = 0;
+        socialStepIdx = 0;
+        renderSocialStep();
+      }
+    }
+
+    // Initialisation
+    loadLevel();
+    renderSocialStep();
+  </script>
+</body>
+</html>
