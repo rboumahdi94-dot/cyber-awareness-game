@@ -5,7 +5,7 @@ A web-based cybersecurity awareness and training game built with **FastAPI**, **
 ## Features
 
 - **Phishing Detection Challenge (`/analyze`):** Analyzes incoming messages via a FastAPI backend powered by a serialized Scikit-Learn model (`phishing_model.pkl`) and TF-IDF vectorizer (`tfidf_vectorizer.pkl`), rewarding safe decisions and tracking score and streak.
-- **Password Strength & Wordlist Audit (`/check-password`):** Evaluates passwords against six criteria (length >= 12, uppercase, lowercase, digits, special characters, and absence from `rockyou.txt`), with a local fallback list when offline or when `rockyou.txt` is absent.
+- **Password Strength & Wordlist Audit (`/check-password`):** Evaluates passwords against six criteria (length greater than or equal to 12, uppercase, lowercase, digits, special characters, and absence from `rockyou.txt`), with a local fallback list when offline or when `rockyou.txt` is absent.
 - **Social Engineering Chat Simulator:** Interactive branching dialogues simulating pretexting and urgency traps (such as fake IT support and compromised peer accounts) with immediate security explanations.
 
 ## Project Structure
